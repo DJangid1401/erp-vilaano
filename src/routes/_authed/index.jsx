@@ -1,43 +1,13 @@
 import React from "react";
 import { Building2, ClipboardList, Globe, Package, PackageCheck, Target, Truck } from "lucide-react";
-import { COMPANIES, COMPANY_BADGE } from "@/components/erp/companyTheme";
 
 const OPS = {
   Vilaano: { orders: "138 Retail Orders" },
 };
 
 export default function DashboardPage({ onNavigate }) {
-  const vilaano = COMPANIES[0];
-
   return (
     <div className="space-y-6">
-      {/* Dedicated Brand Banner */}
-      <div className="flex flex-col items-start justify-between gap-4 rounded-xl border-l-4 border-purple-600 bg-white p-5 shadow-xs sm:flex-row sm:items-center">
-        <div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-purple-600">
-            Group ERP Hub • Vilaano Overview
-          </span>
-          <div className="mt-0.5 flex items-center gap-2.5">
-            <h2 className="text-xl font-bold text-slate-900">{vilaano.altName}</h2>
-            <span
-              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${COMPANY_BADGE.Vilaano}`}
-            >
-              {vilaano.sector}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-slate-500">
-            {vilaano.location} • {vilaano.fy} • Goregaon Branch • Shared stock with Siona Plasto
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => onNavigate?.("CRM")}
-          className="shrink-0 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
-        >
-          Open Vilaano CRM →
-        </button>
-      </div>
-
       {/* KPI Cards */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
