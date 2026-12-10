@@ -6,6 +6,7 @@ import OrdersRoute from "@/routes/_authed/orders";
 import CrmRoute from "@/routes/_authed/crm";
 import EcomRoute from "@/routes/_authed/ecom";
 import InventoryPage from "@/routes/_authed/inventory";
+import SalesPage from "@/routes/_authed/sales";
 import OperationsModule from "@/components/erp/OperationsModule";
 
 export default function App() {
@@ -43,7 +44,8 @@ export default function App() {
           {activeRoute === "CRM" && <CrmRoute />}
           {activeRoute === "Ecom" && <EcomRoute />}
           {activeRoute === "Inventory" && <InventoryPage />}
-          {["Purchase", "Production", "Quality", "JobWork", "Sales"].includes(activeRoute) && (
+          {activeRoute === "Sales" && <SalesPage />}
+          {["Purchase", "Production", "Quality", "JobWork"].includes(activeRoute) && (
             <OperationsModule moduleId={activeRoute} />
           )}
         </main>
