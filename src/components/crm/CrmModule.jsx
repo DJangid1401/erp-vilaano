@@ -155,6 +155,16 @@ const INITIAL_LEADS = [
   },
 ];
 
+const EMPTY_FOLLOWUP_FORM = {
+  leadId: "",
+  sampleRequest: false,
+  sampleDetails: "",
+  stage: "New",
+  value: "",
+  source: "Instagram",
+  followUpDate: "",
+  notes: "",
+};
 const EMPTY_FORM = {
   name: "",
   company: "",
@@ -164,14 +174,6 @@ const EMPTY_FORM = {
   address: "",
   location: "Mumbai",
   imageData: "",
-  sampleRequest: false,
-  sampleDetails: "",
-  category: "Fashion & Jewellery",
-  source: "Instagram",
-  stage: "New",
-  value: "",
-  followUpDate: "",
-  notes: "",
 };
 
 export default function CrmModule() {
@@ -210,7 +212,18 @@ export default function CrmModule() {
   const [stageFilter, setStageFilter] = useState("All");
   const [showModal, setShowModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const [form, setForm] = useState({
+    name: "",
+    company: "",
+    phone: "",
+    email: "",
+    gst: "",
+    address: "",
+    location: "Mumbai",
+    imageData: "",
+  });
+  const [showFollowUpModal, setShowFollowUpModal] = useState(false);
+  const [followUpForm, setFollowUpForm] = useState(EMPTY_FOLLOWUP_FORM);
   const [historyLeadId, setHistoryLeadId] = useState(null);
 
   useEffect(() => {
@@ -285,16 +298,70 @@ export default function CrmModule() {
       address: lead.address || "",
       location: lead.location || "",
       imageData: lead.imageData || "",
-      sampleRequest: Boolean(lead.sampleRequest),
-      sampleDetails: lead.sampleDetails || "",
-      category: lead.category || "Fashion & Jewellery",
-      source: lead.source || "Instagram",
-      stage: lead.stage || "New",
-      value: lead.value ?? "",
-      followUpDate: lead.followUpDate || "",
-      notes: lead.notes || "",
     });
     setShowModal(true);
+  };
+
+  const openFollowUpModal = (lead = null) => {
+    const target = lead || leads[0] || null;
+    setFollowUpForm({
+      leadId: target?.id || "",
+      sampleRequest: Boolean(target?.sampleRequest),
+      sampleDetails: target?.sampleDetails || "",
+      stage: target?.stage || "New",
+      value: target?.value ?? "",
+      source: target?.source || "Instagram",
+      followUpDate: target?.followUpDate || "",
+      notes: target?.notes || "",
+    });
+    setShowFollowUpModal(true);
+  };
+
+  const handleSaveFollowUp = (e) => {
+    e.preventDefault();
+    if (!followUpForm.leadId) return;
+
+    setLeads((prev) =>
+      prev.map((lead) => {
+        if (lead.id !== followUpForm.leadId) return lead;
+        const changes = [];
+        if (Boolean(lead.sampleRequest) !== Boolean(followUpForm.sampleRequest)) {
+          changes.push(`Sample Request: ${followUpForm.sampleRequest ? "Yes" : "No"}`);
+        }
+        if (lead.stage !== followUpForm.stage) {
+          changes.push(`Stage: ${lead.stage} → ${followUpForm.stage}`);
+        }
+        if (Number(lead.value || 0) !== Number(followUpForm.value || 0)) {
+          changes.push(`Value: ₹${Number(followUpForm.value || 0).toLocaleString("en-IN")}`);
+        }
+        if ((lead.followUpDate || "") !== (followUpForm.followUpDate || "")) {
+          changes.push(`Follow-up: ${followUpForm.followUpDate || "Cleared"}`);
+        }
+        if ((lead.notes || "") !== followUpForm.notes.trim()) {
+          changes.push("Notes updated");
+        }
+
+        const entry = makeHistoryEntry(
+          "Follow-up Logged",
+          operatorName,
+          changes.length ? changes.join(" • ") : "Follow-up details updated",
+        );
+
+        return {
+          ...lead,
+          sampleRequest: Boolean(followUpForm.sampleRequest),
+          sampleDetails: followUpForm.sampleRequest ? followUpForm.sampleDetails.trim() : "",
+          stage: followUpForm.stage,
+          value: Number(followUpForm.value || 0),
+          source: followUpForm.source,
+          followUpDate: followUpForm.followUpDate,
+          notes: followUpForm.notes.trim(),
+          history: [entry, ...(lead.history || [])],
+        };
+      }),
+    );
+
+    setShowFollowUpModal(false);
   };
 
   const handleImageUpload = (e) => {
@@ -325,11 +392,7 @@ export default function CrmModule() {
           if ((lead.gst || "") !== cleanGst) changedFields.push("GST");
           if ((lead.address || "") !== form.address.trim()) changedFields.push("Address");
           if ((lead.location || "") !== form.location.trim()) changedFields.push("Location");
-          if (Boolean(lead.sampleRequest) !== Boolean(form.sampleRequest)) {
-            changedFields.push(`Sample Request (${form.sampleRequest ? "Yes" : "No"})`);
-          }
           if ((lead.imageData || "") !== (form.imageData || "")) changedFields.push("Image");
-          if (lead.stage !== form.stage) changedFields.push(`Stage (${lead.stage} → ${form.stage})`);
 
           const entry = makeHistoryEntry(
             "Customer Updated",
@@ -347,14 +410,6 @@ export default function CrmModule() {
             address: form.address.trim(),
             location: form.location.trim() || "Mumbai",
             imageData: form.imageData,
-            sampleRequest: Boolean(form.sampleRequest),
-            sampleDetails: form.sampleRequest ? form.sampleDetails.trim() : "",
-            category: form.category.trim() || "Fashion & Jewellery",
-            source: form.source,
-            stage: form.stage,
-            value: Number(form.value || 0),
-            followUpDate: form.followUpDate,
-            notes: form.notes.trim(),
             history: [entry, ...(lead.history || [])],
           };
         }),
@@ -363,9 +418,7 @@ export default function CrmModule() {
       const entry = makeHistoryEntry(
         "Customer Created",
         operatorName,
-        form.sampleRequest
-          ? `Added with Sample Request${form.sampleDetails.trim() ? `: ${form.sampleDetails.trim()}` : ""}`
-          : `Stage: ${form.stage}`,
+        `Added customer (${form.location.trim() || "Mumbai"})`,
       );
 
       const newLead = {
@@ -378,15 +431,15 @@ export default function CrmModule() {
         address: form.address.trim(),
         location: form.location.trim() || "Mumbai",
         imageData: form.imageData,
-        sampleRequest: Boolean(form.sampleRequest),
-        sampleDetails: form.sampleRequest ? form.sampleDetails.trim() : "",
-        category: form.category.trim() || "Fashion & Jewellery",
-        source: form.source,
-        stage: form.stage,
-        value: Number(form.value || 0),
-        followUpDate: form.followUpDate,
-        notes: form.notes.trim(),
-        followUpDone: form.stage === "Won",
+        sampleRequest: false,
+        sampleDetails: "",
+        category: "Fashion & Jewellery",
+        source: "Direct",
+        stage: "New",
+        value: 0,
+        followUpDate: "",
+        notes: "",
+        followUpDone: false,
         history: [entry],
       };
       setLeads((prev) => [newLead, ...prev]);
@@ -680,6 +733,14 @@ export default function CrmModule() {
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
+                      onClick={() => openFollowUpModal(lead)}
+                      title="Log Follow-up"
+                      className="inline-flex items-center gap-1 rounded-md bg-purple-50 px-2 py-1 text-[11px] font-bold text-purple-700 hover:bg-purple-100"
+                    >
+                      <CalendarClock className="h-3 w-3" /> Follow-up
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setHistoryLeadId(lead.id)}
                       title="Lifetime History"
                       className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
@@ -712,7 +773,23 @@ export default function CrmModule() {
 
       {/* Follow-ups Tab */}
       {crmTab === "followups" && (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-200 bg-white p-3.5">
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-900">Customer Follow-ups</h3>
+              <p className="text-[11px] text-slate-500">
+                Sample requests, stage updates, estimated value, source, follow-up date & notes
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => openFollowUpModal()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-purple-700"
+            >
+              <Plus className="h-3.5 w-3.5" /> Add Follow-up
+            </button>
+          </div>
+
           {leads
             .filter((l) => l.stage !== "Lost")
             .map((lead) => (
@@ -745,16 +822,30 @@ export default function CrmModule() {
                       <span className="font-semibold text-purple-700">
                         {lead.followUpDate || "Not scheduled"}
                       </span>
+                      {lead.sampleRequest && (
+                        <span className="ml-2 rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-bold text-purple-700">
+                          Sample: {lead.sampleDetails || "Yes"}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                    STAGE_STYLES[lead.stage] || STAGE_STYLES.New
-                  }`}
-                >
-                  {lead.stage}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                      STAGE_STYLES[lead.stage] || STAGE_STYLES.New
+                    }`}
+                  >
+                    {lead.stage}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openFollowUpModal(lead)}
+                    className="rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-bold text-purple-700 hover:bg-purple-100"
+                  >
+                    Update Follow-up
+                  </button>
+                </div>
               </div>
             ))}
         </div>
@@ -906,22 +997,93 @@ export default function CrmModule() {
                   </div>
                 )}
               </div>
+            </div>
 
-              {/* Sample Request */}
+            <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+              <span>
+                Logging history as: <strong>{operatorName || "Deepak Jangid"}</strong>
+              </span>
+              <span>Auto Date & Time</span>
+            </div>
+
+            <button
+              type="submit"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-purple-600 py-2.5 text-xs font-bold text-white hover:bg-purple-700"
+            >
+              <Plus className="h-4 w-4" />
+              {editingId ? "Update Customer & Log History" : "Save Customer to Vilaano CRM"}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Dedicated Follow-up Modal */}
+      {showFollowUpModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4">
+          <form
+            onSubmit={handleSaveFollowUp}
+            className="my-8 w-full max-w-lg space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="text-base font-extrabold text-slate-900">Log / Update Follow-up</h3>
+              <button
+                type="button"
+                onClick={() => setShowFollowUpModal(false)}
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-[11px] font-bold text-slate-600">
+                  Select Customer *
+                </label>
+                <select
+                  required
+                  value={followUpForm.leadId}
+                  onChange={(e) => {
+                    const selected = leads.find((l) => l.id === e.target.value);
+                    setFollowUpForm({
+                      leadId: e.target.value,
+                      sampleRequest: Boolean(selected?.sampleRequest),
+                      sampleDetails: selected?.sampleDetails || "",
+                      stage: selected?.stage || "New",
+                      value: selected?.value ?? "",
+                      source: selected?.source || "Instagram",
+                      followUpDate: selected?.followUpDate || "",
+                      notes: selected?.notes || "",
+                    });
+                  }}
+                  className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none"
+                >
+                  {leads.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name} ({l.company})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div className="sm:col-span-2 space-y-2 rounded-xl border border-purple-200 bg-purple-50/50 p-3">
                 <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-purple-900">
                   <input
                     type="checkbox"
-                    checked={form.sampleRequest}
-                    onChange={(e) => setForm({ ...form, sampleRequest: e.target.checked })}
+                    checked={followUpForm.sampleRequest}
+                    onChange={(e) =>
+                      setFollowUpForm({ ...followUpForm, sampleRequest: e.target.checked })
+                    }
                     className="h-4 w-4 rounded accent-purple-600"
                   />
                   <span>Sample Request Required</span>
                 </label>
-                {form.sampleRequest && (
+                {followUpForm.sampleRequest && (
                   <input
-                    value={form.sampleDetails}
-                    onChange={(e) => setForm({ ...form, sampleDetails: e.target.value })}
+                    value={followUpForm.sampleDetails}
+                    onChange={(e) =>
+                      setFollowUpForm({ ...followUpForm, sampleDetails: e.target.value })
+                    }
                     placeholder="Sample items / kit details..."
                     className="h-8 w-full rounded-lg border border-purple-200 bg-white px-3 text-xs outline-none focus:border-purple-500"
                   />
@@ -929,8 +1091,8 @@ export default function CrmModule() {
               </div>
 
               <select
-                value={form.stage}
-                onChange={(e) => setForm({ ...form, stage: e.target.value })}
+                value={followUpForm.stage}
+                onChange={(e) => setFollowUpForm({ ...followUpForm, stage: e.target.value })}
                 className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none"
               >
                 {STAGES.map((s) => (
@@ -941,14 +1103,14 @@ export default function CrmModule() {
               </select>
               <input
                 type="number"
-                value={form.value}
-                onChange={(e) => setForm({ ...form, value: e.target.value })}
+                value={followUpForm.value}
+                onChange={(e) => setFollowUpForm({ ...followUpForm, value: e.target.value })}
                 placeholder="Est. Value (₹)"
                 className="h-9 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-purple-500"
               />
               <select
-                value={form.source}
-                onChange={(e) => setForm({ ...form, source: e.target.value })}
+                value={followUpForm.source}
+                onChange={(e) => setFollowUpForm({ ...followUpForm, source: e.target.value })}
                 className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none"
               >
                 <option>Instagram</option>
@@ -959,14 +1121,16 @@ export default function CrmModule() {
               </select>
               <input
                 type="date"
-                value={form.followUpDate}
-                onChange={(e) => setForm({ ...form, followUpDate: e.target.value })}
+                value={followUpForm.followUpDate}
+                onChange={(e) =>
+                  setFollowUpForm({ ...followUpForm, followUpDate: e.target.value })
+                }
                 className="h-9 rounded-lg border border-slate-200 px-2.5 text-xs outline-none"
               />
               <textarea
                 rows={2}
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                value={followUpForm.notes}
+                onChange={(e) => setFollowUpForm({ ...followUpForm, notes: e.target.value })}
                 placeholder="Notes / requirement..."
                 className="sm:col-span-2 rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-purple-500"
               />
@@ -983,8 +1147,7 @@ export default function CrmModule() {
               type="submit"
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-purple-600 py-2.5 text-xs font-bold text-white hover:bg-purple-700"
             >
-              <Plus className="h-4 w-4" />
-              {editingId ? "Update Customer & Log History" : "Save Customer to Vilaano CRM"}
+              <CalendarClock className="h-4 w-4" /> Save Follow-up & Log History
             </button>
           </form>
         </div>
