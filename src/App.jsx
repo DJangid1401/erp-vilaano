@@ -2,15 +2,23 @@ import React, { useState } from "react";
 import { Menu } from "lucide-react";
 import Sidebar from "@/components/erp/Sidebar";
 import DashboardPage from "@/routes/_authed/index";
+import OrdersRoute from "@/routes/_authed/orders";
 import CrmRoute from "@/routes/_authed/crm";
+import EcomRoute from "@/routes/_authed/ecom";
 import InventoryPage from "@/routes/_authed/inventory";
-import MeetingsPage from "@/pages/MeetingsPage";
+import OperationsModule from "@/components/erp/OperationsModule";
 
 const ROUTE_TITLES = {
-  Dashboard: "Vilaano Brand Dashboard",
+  Dashboard: "Vilaano Dashboard (Group ERP Hub)",
+  Order: "Vilaano Orders",
   CRM: "Vilaano CRM & Leads",
-  Inventory: "Vilaano Inventory & Dispatch",
-  Meetings: "Vilaano Meetings & Syncs",
+  Ecom: "Vilaano E-Com (Amazon, Flipkart, Meesho & Website)",
+  Purchase: "Vilaano Purchase",
+  Production: "Vilaano Production",
+  Quality: "Vilaano Quality (QC Gate)",
+  JobWork: "Vilaano Job Work",
+  Inventory: "Vilaano Inventory & In-Transit",
+  Sales: "Vilaano Sales (Retail POS)",
 };
 
 export default function App() {
@@ -33,7 +41,6 @@ export default function App() {
 
       {/* Right Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Navbar (Matches Siona Navbar) */}
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -56,12 +63,15 @@ export default function App() {
           </div>
         </header>
 
-        {/* Main Workspace */}
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {activeRoute === "Dashboard" && <DashboardPage onNavigate={setActiveRoute} />}
+          {activeRoute === "Order" && <OrdersRoute />}
           {activeRoute === "CRM" && <CrmRoute />}
+          {activeRoute === "Ecom" && <EcomRoute />}
           {activeRoute === "Inventory" && <InventoryPage />}
-          {activeRoute === "Meetings" && <MeetingsPage />}
+          {["Purchase", "Production", "Quality", "JobWork", "Sales"].includes(activeRoute) && (
+            <OperationsModule moduleId={activeRoute} />
+          )}
         </main>
       </div>
     </div>
