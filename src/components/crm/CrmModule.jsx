@@ -598,7 +598,7 @@ export default function CrmModule() {
           <div className="flex items-center gap-2 text-xs font-extrabold text-amber-900">
             <Bell className="h-4 w-4 text-amber-600" />
             <span>
-              Upcoming Follow-up Reminders ({dueReminders.length}) — 3h before Call / 24h before Meeting
+              Upcoming Follow-up Reminders ({dueReminders.length})
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
