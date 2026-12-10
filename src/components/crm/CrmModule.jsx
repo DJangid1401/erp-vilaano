@@ -172,6 +172,37 @@ function computeReminderInfo(followUpType, followUpDate, nowMs = Date.now()) {
   };
 }
 
+function captureGpsLocation() {
+  return new Promise((resolve) => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      resolve({ ok: false, error: "Geolocation not supported" });
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const accuracy = Math.round(pos.coords.accuracy || 0);
+        resolve({
+          ok: true,
+          data: {
+            lat,
+            lng,
+            accuracy,
+            label: `${lat}, ${lng}`,
+            mapsUrl: `https://maps.google.com/?q=${lat},${lng}`,
+            capturedAt: formatDateTime(new Date()),
+          },
+        });
+      },
+      (err) => {
+        resolve({ ok: false, error: err?.message || "Location permission denied" });
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 },
+    );
+  });
+}
+
 const EMPTY_FOLLOWUP_FORM = {
   leadId: "",
   followUpType: "Call",
@@ -246,6 +277,7 @@ export default function CrmModule() {
   const [showFollowUpModal, setShowFollowUpModal] = useState(false);
   const [followUpSampleOnly, setFollowUpSampleOnly] = useState(false);
   const [followUpForm, setFollowUpForm] = useState(EMPTY_FOLLOWUP_FORM);
+  const [gpsState, setGpsState] = useState({ status: "idle", data: null, error: "" });
   const [historyLeadId, setHistoryLeadId] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [notifPermission, setNotifPermission] = useState(() =>
@@ -366,6 +398,17 @@ export default function CrmModule() {
     setShowModal(true);
   };
 
+  const triggerGpsCapture = async () => {
+    setGpsState({ status: "capturing", data: null, error: "" });
+    const res = await captureGpsLocation();
+    if (res.ok) {
+      setGpsState({ status: "captured", data: res.data, error: "" });
+      return res.data;
+    }
+    setGpsState({ status: "error", data: null, error: res.error });
+    return null;
+  };
+
   const openFollowUpModal = (lead = null) => {
     const target = lead || leads[0] || null;
     setFollowUpForm({
@@ -381,6 +424,7 @@ export default function CrmModule() {
       notes: target?.notes || "",
     });
     setShowFollowUpModal(true);
+    triggerGpsCapture();
   };
 
   const handleFollowUpImageUpload = (e) => {
@@ -395,9 +439,14 @@ export default function CrmModule() {
     reader.readAsDataURL(file);
   };
 
-  const handleSaveFollowUp = (e) => {
+  const handleSaveFollowUp = async (e) => {
     e.preventDefault();
     if (!followUpForm.leadId) return;
+
+    let capturedLoc = gpsState.data;
+    if (!capturedLoc) {
+      capturedLoc = await triggerGpsCapture();
+    }
 
     setLeads((prev) =>
       prev.map((lead) => {
@@ -424,6 +473,9 @@ export default function CrmModule() {
         if ((lead.notes || "") !== followUpForm.notes.trim()) {
           changes.push("Notes updated");
         }
+        if (capturedLoc) {
+          changes.push(`GPS: ${capturedLoc.label}`);
+        }
 
         const entry = makeHistoryEntry(
           "Follow-up Logged",
@@ -441,6 +493,7 @@ export default function CrmModule() {
           source: followUpForm.source,
           followUpDate: followUpForm.followUpDate,
           followUpImageData: followUpForm.followUpImageData,
+          followUpLocation: capturedLoc || lead.followUpLocation || null,
           notes: followUpForm.notes.trim(),
           history: [entry, ...(lead.history || [])],
         };
@@ -967,6 +1020,16 @@ export default function CrmModule() {
                           Sample: {lead.sampleDetails || "Yes"}
                         </span>
                       )}
+                      {lead.followUpLocation && (
+                        <a
+                          href={lead.followUpLocation.mapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 hover:underline"
+                        >
+                          <MapPin className="h-3 w-3" /> {lead.followUpLocation.label}
+                        </a>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1138,6 +1201,29 @@ export default function CrmModule() {
                   </div>
                 )}
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-purple-600" />
+                {gpsState.status === "capturing" && "Capturing live GPS location..."}
+                {gpsState.status === "captured" && gpsState.data && (
+                  <span>
+                    Location captured: <strong>{gpsState.data.label}</strong> (±{gpsState.data.accuracy}m)
+                  </span>
+                )}
+                {gpsState.status === "error" && (
+                  <span className="text-amber-700">GPS: {gpsState.error}</span>
+                )}
+                {gpsState.status === "idle" && "GPS will capture on save"}
+              </span>
+              <button
+                type="button"
+                onClick={triggerGpsCapture}
+                className="font-bold text-purple-700 hover:underline"
+              >
+                Refresh GPS
+              </button>
             </div>
 
             <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
@@ -1337,6 +1423,29 @@ export default function CrmModule() {
                 placeholder="Notes / requirement..."
                 className="sm:col-span-2 rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-purple-500"
               />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-purple-600" />
+                {gpsState.status === "capturing" && "Capturing live GPS location..."}
+                {gpsState.status === "captured" && gpsState.data && (
+                  <span>
+                    Location captured: <strong>{gpsState.data.label}</strong> (±{gpsState.data.accuracy}m)
+                  </span>
+                )}
+                {gpsState.status === "error" && (
+                  <span className="text-amber-700">GPS: {gpsState.error}</span>
+                )}
+                {gpsState.status === "idle" && "GPS will capture on save"}
+              </span>
+              <button
+                type="button"
+                onClick={triggerGpsCapture}
+                className="font-bold text-purple-700 hover:underline"
+              >
+                Refresh GPS
+              </button>
             </div>
 
             <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
