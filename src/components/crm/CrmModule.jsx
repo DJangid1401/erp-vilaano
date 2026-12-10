@@ -279,6 +279,7 @@ export default function CrmModule() {
   const [followUpForm, setFollowUpForm] = useState(EMPTY_FOLLOWUP_FORM);
   const [gpsState, setGpsState] = useState({ status: "idle", data: null, error: "" });
   const [historyLeadId, setHistoryLeadId] = useState(null);
+  const [followUpDetailLeadId, setFollowUpDetailLeadId] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [notifPermission, setNotifPermission] = useState(() =>
     typeof Notification !== "undefined" ? Notification.permission : "unsupported",
@@ -343,6 +344,11 @@ export default function CrmModule() {
   const activeHistoryLead = useMemo(
     () => leads.find((l) => l.id === historyLeadId) || null,
     [leads, historyLeadId],
+  );
+
+  const activeFollowUpDetailLead = useMemo(
+    () => leads.find((l) => l.id === followUpDetailLeadId) || null,
+    [leads, followUpDetailLeadId],
   );
 
   const dueReminders = useMemo(() => {
@@ -967,12 +973,16 @@ export default function CrmModule() {
               return (
               <div
                 key={lead.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5"
+                onClick={() => setFollowUpDetailLeadId(lead.id)}
+                className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 transition hover:border-purple-300"
               >
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => toggleFollowUp(lead.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleFollowUp(lead.id);
+                    }}
                     className={`rounded-full p-1 transition ${
                       lead.followUpDone
                         ? "bg-emerald-100 text-emerald-700"
@@ -1025,6 +1035,7 @@ export default function CrmModule() {
                           href={lead.followUpLocation.mapsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
                           className="inline-flex items-center gap-1 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 hover:underline"
                         >
                           <MapPin className="h-3 w-3" /> {lead.followUpLocation.label}
@@ -1043,7 +1054,10 @@ export default function CrmModule() {
                   </span>
                   <button
                     type="button"
-                    onClick={() => openFollowUpModal(lead)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openFollowUpModal(lead);
+                    }}
                     className="rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-bold text-purple-700 hover:bg-purple-100"
                   >
                     Update Follow-up
@@ -1462,6 +1476,144 @@ export default function CrmModule() {
               <CalendarClock className="h-4 w-4" /> Save Follow-up & Log History
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Follow-up Update Details Modal */}
+      {activeFollowUpDetailLead && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4">
+          <div className="my-8 w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl space-y-4">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    {activeFollowUpDetailLead.name}
+                  </h3>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+                      STAGE_STYLES[activeFollowUpDetailLead.stage] || STAGE_STYLES.New
+                    }`}
+                  >
+                    {activeFollowUpDetailLead.stage}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  {activeFollowUpDetailLead.company} • {activeFollowUpDetailLead.phone || "No phone"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFollowUpDetailLeadId(null)}
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Current Follow-up Snapshot */}
+            <div className="grid grid-cols-2 gap-2 rounded-xl border border-purple-200 bg-purple-50/40 p-3 text-xs">
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400">Type & Time</span>
+                <div className="font-bold text-slate-900">
+                  {activeFollowUpDetailLead.followUpType || "Call"} •{" "}
+                  {activeFollowUpDetailLead.followUpDate
+                    ? activeFollowUpDetailLead.followUpDate.replace("T", " ")
+                    : "Not scheduled"}
+                </div>
+              </div>
+              <div>
+                <span className="text-[10px] font-bold uppercase text-slate-400">Est. Value & Source</span>
+                <div className="font-bold text-purple-700">
+                  ₹{Number(activeFollowUpDetailLead.value || 0).toLocaleString("en-IN")} •{" "}
+                  {activeFollowUpDetailLead.source}
+                </div>
+              </div>
+              <div className="col-span-2">
+                <span className="text-[10px] font-bold uppercase text-slate-400">Sample Request</span>
+                <div className="font-semibold text-slate-800">
+                  {activeFollowUpDetailLead.sampleRequest
+                    ? activeFollowUpDetailLead.sampleDetails || "Requested"
+                    : "No"}
+                </div>
+              </div>
+              {activeFollowUpDetailLead.notes && (
+                <div className="col-span-2">
+                  <span className="text-[10px] font-bold uppercase text-slate-400">Notes</span>
+                  <div className="text-slate-700">{activeFollowUpDetailLead.notes}</div>
+                </div>
+              )}
+              {activeFollowUpDetailLead.followUpLocation && (
+                <div className="col-span-2">
+                  <span className="text-[10px] font-bold uppercase text-slate-400">
+                    Captured GPS Location
+                  </span>
+                  <div>
+                    <a
+                      href={activeFollowUpDetailLead.followUpLocation.mapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-bold text-emerald-700 hover:underline"
+                    >
+                      <MapPin className="h-3.5 w-3.5" />{" "}
+                      {activeFollowUpDetailLead.followUpLocation.label} (Open in Maps)
+                    </a>
+                  </div>
+                </div>
+              )}
+              {activeFollowUpDetailLead.followUpImageData && (
+                <div className="col-span-2">
+                  <span className="text-[10px] font-bold uppercase text-slate-400">
+                    Follow-up Image
+                  </span>
+                  <img
+                    src={activeFollowUpDetailLead.followUpImageData}
+                    alt="Follow-up"
+                    className="mt-1 max-h-40 rounded-lg border border-slate-200 object-contain"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* What Was Updated Logs */}
+            <div className="space-y-2">
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                What Was Updated ({activeFollowUpDetailLead.history?.length || 0})
+              </div>
+              <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                {(activeFollowUpDetailLead.history || []).map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-indigo-700">{log.action}</span>
+                      <span className="text-[10px] font-semibold text-slate-500">
+                        {log.dateTime}
+                      </span>
+                    </div>
+                    {log.details && <p className="text-slate-700">{log.details}</p>}
+                    <div className="text-[11px] font-semibold text-purple-700">
+                      Updated by: {log.updatedBy}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = activeFollowUpDetailLead;
+                  setFollowUpDetailLeadId(null);
+                  openFollowUpModal(target);
+                }}
+                className="rounded-lg bg-purple-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-purple-700"
+              >
+                Update Follow-up
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
