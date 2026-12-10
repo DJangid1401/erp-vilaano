@@ -223,6 +223,7 @@ export default function CrmModule() {
     imageData: "",
   });
   const [showFollowUpModal, setShowFollowUpModal] = useState(false);
+  const [followUpSampleOnly, setFollowUpSampleOnly] = useState(false);
   const [followUpForm, setFollowUpForm] = useState(EMPTY_FOLLOWUP_FORM);
   const [historyLeadId, setHistoryLeadId] = useState(null);
 
@@ -571,8 +572,7 @@ export default function CrmModule() {
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: "pipeline", label: "Customers & Pipeline" },
-            { id: "samples", label: "Sample Requests" },
-            { id: "followups", label: "Follow-ups" },
+            { id: "followups", label: "Follow-ups & Samples" },
             { id: "customers", label: "Won Customers" },
           ].map((tab) => (
             <button
@@ -622,12 +622,9 @@ export default function CrmModule() {
       </div>
 
       {/* Pipeline / Stored Customers */}
-      {(crmTab === "pipeline" || crmTab === "samples") && (
+      {crmTab === "pipeline" && (
         <div className="grid gap-3 md:grid-cols-2">
-          {(crmTab === "samples"
-            ? filteredLeads.filter((l) => l.sampleRequest)
-            : filteredLeads
-          ).map((lead) => {
+          {filteredLeads.map((lead) => {
             const latestLog = lead.history?.[0];
             return (
               <div
@@ -776,22 +773,44 @@ export default function CrmModule() {
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-200 bg-white p-3.5">
             <div>
-              <h3 className="text-sm font-extrabold text-slate-900">Customer Follow-ups</h3>
+              <h3 className="text-sm font-extrabold text-slate-900">Follow-ups & Sample Requests</h3>
               <p className="text-[11px] text-slate-500">
                 Sample requests, stage updates, estimated value, source, follow-up date & notes
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => openFollowUpModal()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-purple-700"
-            >
-              <Plus className="h-3.5 w-3.5" /> Add Follow-up
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-0.5 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setFollowUpSampleOnly(false)}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    !followUpSampleOnly ? "bg-white text-slate-900 shadow-2xs" : "text-slate-600"
+                  }`}
+                >
+                  All Follow-ups
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFollowUpSampleOnly(true)}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    followUpSampleOnly ? "bg-purple-600 text-white shadow-2xs" : "text-slate-600"
+                  }`}
+                >
+                  Sample Requests ({stats.sampleRequests})
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => openFollowUpModal()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-purple-700"
+              >
+                <Plus className="h-3.5 w-3.5" /> Add Follow-up
+              </button>
+            </div>
           </div>
 
           {leads
-            .filter((l) => l.stage !== "Lost")
+            .filter((l) => l.stage !== "Lost" && (!followUpSampleOnly || l.sampleRequest))
             .map((lead) => (
               <div
                 key={lead.id}
