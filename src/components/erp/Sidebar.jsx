@@ -2,6 +2,8 @@ import React from "react";
 import { ChevronLeft, X } from "lucide-react";
 import { COMPANIES, COMPANY_SOLID, WORKSPACES } from "@/components/erp/companyTheme";
 
+const HIDDEN_SIDEBAR_IDS = ["Purchase", "Production", "Quality", "JobWork"];
+
 export default function Sidebar({
   activeRoute,
   onNavigate,
@@ -9,6 +11,7 @@ export default function Sidebar({
   onCloseMobile,
 }) {
   const company = COMPANIES[0];
+  const visibleWorkspaces = WORKSPACES.filter((ws) => !HIDDEN_SIDEBAR_IDS.includes(ws.id));
 
   const handleNav = (id) => {
     onNavigate(id);
@@ -57,7 +60,7 @@ export default function Sidebar({
         {/* Navigation Items */}
         <div className="flex-1 overflow-y-auto px-3 pb-4">
           <nav className="space-y-1">
-            {WORKSPACES.map((ws) => {
+            {visibleWorkspaces.map((ws) => {
               const Icon = ws.icon;
               const isActive = activeRoute === ws.id;
               return (
