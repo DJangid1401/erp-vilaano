@@ -1,21 +1,31 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  Building2,
   CalendarClock,
   CheckCircle2,
+  Clock,
+  Edit3,
+  FileBadge2,
   Filter,
+  History,
+  ImagePlus,
   IndianRupee,
   Mail,
   MapPin,
+  Package,
   Phone,
   Plus,
   Search,
   Sparkles,
   Trash2,
+  UserCheck,
   UserPlus,
   Users,
+  X,
 } from "lucide-react";
 
 const STORAGE_KEY = "vilaano_crm_leads_v1";
+const OPERATOR_KEY = "vilaano_crm_operator_v1";
 
 const STAGES = ["New", "Contacted", "Qualified", "Proposal Sent", "Won", "Lost"];
 
@@ -28,6 +38,30 @@ const STAGE_STYLES = {
   Lost: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
+function formatDateTime(date = new Date()) {
+  return date.toLocaleString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+}
+
+function makeHistoryEntry(action, updatedBy, details = "") {
+  const now = new Date();
+  return {
+    id: `hist-${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`,
+    action,
+    details,
+    updatedBy: String(updatedBy || "Deepak Jangid").trim() || "Deepak Jangid",
+    dateTime: formatDateTime(now),
+    iso: now.toISOString(),
+  };
+}
+
 const INITIAL_LEADS = [
   {
     id: "vl-101",
@@ -35,7 +69,12 @@ const INITIAL_LEADS = [
     company: "Mehta Jewels & Boutique",
     phone: "+91 98204 11223",
     email: "aarti@mehtajewels.in",
-    city: "Mumbai",
+    gst: "27AABCM1234F1Z5",
+    address: "Shop 14, Zaveri Bazaar Lane, Kalbadevi",
+    location: "Mumbai, Maharashtra",
+    imageData: "",
+    sampleRequest: true,
+    sampleDetails: "Bridal Jewellery Box Sample Kit (3 pcs)",
     category: "Bridal Jewellery",
     source: "Instagram",
     stage: "Qualified",
@@ -43,6 +82,16 @@ const INITIAL_LEADS = [
     followUpDate: "2026-12-11",
     notes: "Interested in 50-pc festive packaging & custom Vilaano boxes.",
     followUpDone: false,
+    history: [
+      {
+        id: "hist-init-101",
+        action: "Customer Created",
+        details: "Initial lead added with Sample Request",
+        updatedBy: "Deepak Jangid",
+        dateTime: "10 Dec 2026, 10:15:00 AM",
+        iso: "2026-12-10T04:45:00.000Z",
+      },
+    ],
   },
   {
     id: "vl-102",
@@ -50,7 +99,12 @@ const INITIAL_LEADS = [
     company: "Kapoor Retail Studio",
     phone: "+91 98190 44556",
     email: "rohan@kapoorstudio.com",
-    city: "Surat",
+    gst: "24AABCK5678G1Z2",
+    address: "Plot 22, Ring Road Textile Market",
+    location: "Surat, Gujarat",
+    imageData: "",
+    sampleRequest: false,
+    sampleDetails: "",
     category: "Fashion Packaging",
     source: "B2B Referral",
     stage: "Proposal Sent",
@@ -58,6 +112,16 @@ const INITIAL_LEADS = [
     followUpDate: "2026-12-10",
     notes: "Direct dispatch quote sent via Siona (as Vilaano) -> Client.",
     followUpDone: false,
+    history: [
+      {
+        id: "hist-init-102",
+        action: "Customer Created",
+        details: "Proposal sent for Siona (as Vilaano) direct dispatch",
+        updatedBy: "Deepak Jangid",
+        dateTime: "10 Dec 2026, 11:30:00 AM",
+        iso: "2026-12-10T06:00:00.000Z",
+      },
+    ],
   },
   {
     id: "vl-103",
@@ -65,7 +129,12 @@ const INITIAL_LEADS = [
     company: "Zaveri Craft House",
     phone: "+91 97650 88991",
     email: "sneha@zavericraft.in",
-    city: "Pune",
+    gst: "27AABCZ9988H1Z9",
+    address: "MG Road, Camp Area",
+    location: "Pune, Maharashtra",
+    imageData: "",
+    sampleRequest: true,
+    sampleDetails: "Velvet Pouch Swatch Card",
     category: "Velvet Pouches & Trays",
     source: "Walk-in (Goregaon)",
     stage: "Won",
@@ -73,21 +142,16 @@ const INITIAL_LEADS = [
     followUpDate: "2026-12-15",
     notes: "Repeat VIP buyer. Monthly reorder cycle.",
     followUpDone: true,
-  },
-  {
-    id: "vl-104",
-    name: "Karan Malhotra",
-    company: "Malhotra Exports",
-    phone: "+91 98211 77330",
-    email: "karan@malhotraexports.com",
-    city: "Mumbai",
-    category: "Luxury Gift Boxes",
-    source: "WhatsApp",
-    stage: "New",
-    value: 95000,
-    followUpDate: "2026-12-12",
-    notes: "Requested Vilaano catalog & sample kit.",
-    followUpDone: false,
+    history: [
+      {
+        id: "hist-init-103",
+        action: "Customer Created",
+        details: "Walk-in Goregaon buyer converted to Won",
+        updatedBy: "Deepak Jangid",
+        dateTime: "09 Dec 2026, 04:20:00 PM",
+        iso: "2026-12-09T10:50:00.000Z",
+      },
+    ],
   },
 ];
 
@@ -96,7 +160,12 @@ const EMPTY_FORM = {
   company: "",
   phone: "",
   email: "",
-  city: "Mumbai",
+  gst: "",
+  address: "",
+  location: "Mumbai",
+  imageData: "",
+  sampleRequest: false,
+  sampleDetails: "",
   category: "Fashion & Jewellery",
   source: "Instagram",
   stage: "New",
@@ -109,9 +178,30 @@ export default function CrmModule() {
   const [leads, setLeads] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_LEADS;
+      if (!saved) return INITIAL_LEADS;
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed)
+        ? parsed.map((item) => ({
+            ...item,
+            gst: item.gst || "",
+            address: item.address || "",
+            location: item.location || item.city || "Mumbai",
+            imageData: item.imageData || "",
+            sampleRequest: Boolean(item.sampleRequest),
+            sampleDetails: item.sampleDetails || "",
+            history: Array.isArray(item.history) ? item.history : [],
+          }))
+        : INITIAL_LEADS;
     } catch {
       return INITIAL_LEADS;
+    }
+  });
+
+  const [operatorName, setOperatorName] = useState(() => {
+    try {
+      return localStorage.getItem(OPERATOR_KEY) || "Deepak Jangid";
+    } catch {
+      return "Deepak Jangid";
     }
   });
 
@@ -119,15 +209,25 @@ export default function CrmModule() {
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState("All");
   const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [historyLeadId, setHistoryLeadId] = useState(null);
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
     } catch {
-      // ignore storage errors
+      // ignore storage quota errors
     }
   }, [leads]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(OPERATOR_KEY, operatorName);
+    } catch {
+      // ignore
+    }
+  }, [operatorName]);
 
   const filteredLeads = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -136,9 +236,11 @@ export default function CrmModule() {
       const matchesQuery =
         !q ||
         lead.name.toLowerCase().includes(q) ||
-        lead.company.toLowerCase().includes(q) ||
-        lead.city.toLowerCase().includes(q) ||
-        lead.category.toLowerCase().includes(q);
+        (lead.company || "").toLowerCase().includes(q) ||
+        (lead.phone || "").toLowerCase().includes(q) ||
+        (lead.gst || "").toLowerCase().includes(q) ||
+        (lead.location || "").toLowerCase().includes(q) ||
+        (lead.category || "").toLowerCase().includes(q);
       return matchesStage && matchesQuery;
     });
   }, [leads, search, stageFilter]);
@@ -150,45 +252,177 @@ export default function CrmModule() {
     const wonValue = leads
       .filter((l) => l.stage === "Won")
       .reduce((sum, l) => sum + Number(l.value || 0), 0);
+    const sampleRequests = leads.filter((l) => l.sampleRequest).length;
     const pendingFollowUps = leads.filter((l) => !l.followUpDone && l.stage !== "Lost").length;
     return {
       totalLeads: leads.length,
       totalPipeline,
       wonValue,
+      sampleRequests,
       pendingFollowUps,
     };
   }, [leads]);
 
-  const handleAddLead = (e) => {
+  const activeHistoryLead = useMemo(
+    () => leads.find((l) => l.id === historyLeadId) || null,
+    [leads, historyLeadId],
+  );
+
+  const openAddModal = () => {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setShowModal(true);
+  };
+
+  const openEditModal = (lead) => {
+    setEditingId(lead.id);
+    setForm({
+      name: lead.name || "",
+      company: lead.company || "",
+      phone: lead.phone || "",
+      email: lead.email || "",
+      gst: lead.gst || "",
+      address: lead.address || "",
+      location: lead.location || "",
+      imageData: lead.imageData || "",
+      sampleRequest: Boolean(lead.sampleRequest),
+      sampleDetails: lead.sampleDetails || "",
+      category: lead.category || "Fashion & Jewellery",
+      source: lead.source || "Instagram",
+      stage: lead.stage || "New",
+      value: lead.value ?? "",
+      followUpDate: lead.followUpDate || "",
+      notes: lead.notes || "",
+    });
+    setShowModal(true);
+  };
+
+  const handleImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setForm((prev) => ({ ...prev, imageData: reader.result }));
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveCustomer = (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
-    const newLead = {
-      id: `vl-${Date.now().toString().slice(-5)}`,
-      name: form.name.trim(),
-      company: form.company.trim() || "Direct Retail Client",
-      phone: form.phone.trim(),
-      email: form.email.trim(),
-      city: form.city.trim() || "Mumbai",
-      category: form.category.trim() || "Fashion & Jewellery",
-      source: form.source,
-      stage: form.stage,
-      value: Number(form.value || 0),
-      followUpDate: form.followUpDate,
-      notes: form.notes.trim(),
-      followUpDone: form.stage === "Won",
-    };
-    setLeads((prev) => [newLead, ...prev]);
+    const cleanGst = form.gst.trim().toUpperCase();
+
+    if (editingId) {
+      setLeads((prev) =>
+        prev.map((lead) => {
+          if (lead.id !== editingId) return lead;
+          const changedFields = [];
+          if (lead.name !== form.name.trim()) changedFields.push("Name");
+          if (lead.phone !== form.phone.trim()) changedFields.push("Mobile");
+          if (lead.email !== form.email.trim()) changedFields.push("Email");
+          if ((lead.gst || "") !== cleanGst) changedFields.push("GST");
+          if ((lead.address || "") !== form.address.trim()) changedFields.push("Address");
+          if ((lead.location || "") !== form.location.trim()) changedFields.push("Location");
+          if (Boolean(lead.sampleRequest) !== Boolean(form.sampleRequest)) {
+            changedFields.push(`Sample Request (${form.sampleRequest ? "Yes" : "No"})`);
+          }
+          if ((lead.imageData || "") !== (form.imageData || "")) changedFields.push("Image");
+          if (lead.stage !== form.stage) changedFields.push(`Stage (${lead.stage} → ${form.stage})`);
+
+          const entry = makeHistoryEntry(
+            "Customer Updated",
+            operatorName,
+            changedFields.length ? `Updated: ${changedFields.join(", ")}` : "Details saved",
+          );
+
+          return {
+            ...lead,
+            name: form.name.trim(),
+            company: form.company.trim() || "Direct Retail Client",
+            phone: form.phone.trim(),
+            email: form.email.trim(),
+            gst: cleanGst,
+            address: form.address.trim(),
+            location: form.location.trim() || "Mumbai",
+            imageData: form.imageData,
+            sampleRequest: Boolean(form.sampleRequest),
+            sampleDetails: form.sampleRequest ? form.sampleDetails.trim() : "",
+            category: form.category.trim() || "Fashion & Jewellery",
+            source: form.source,
+            stage: form.stage,
+            value: Number(form.value || 0),
+            followUpDate: form.followUpDate,
+            notes: form.notes.trim(),
+            history: [entry, ...(lead.history || [])],
+          };
+        }),
+      );
+    } else {
+      const entry = makeHistoryEntry(
+        "Customer Created",
+        operatorName,
+        form.sampleRequest
+          ? `Added with Sample Request${form.sampleDetails.trim() ? `: ${form.sampleDetails.trim()}` : ""}`
+          : `Stage: ${form.stage}`,
+      );
+
+      const newLead = {
+        id: `vl-${Date.now().toString().slice(-5)}`,
+        name: form.name.trim(),
+        company: form.company.trim() || "Direct Retail Client",
+        phone: form.phone.trim(),
+        email: form.email.trim(),
+        gst: cleanGst,
+        address: form.address.trim(),
+        location: form.location.trim() || "Mumbai",
+        imageData: form.imageData,
+        sampleRequest: Boolean(form.sampleRequest),
+        sampleDetails: form.sampleRequest ? form.sampleDetails.trim() : "",
+        category: form.category.trim() || "Fashion & Jewellery",
+        source: form.source,
+        stage: form.stage,
+        value: Number(form.value || 0),
+        followUpDate: form.followUpDate,
+        notes: form.notes.trim(),
+        followUpDone: form.stage === "Won",
+        history: [entry],
+      };
+      setLeads((prev) => [newLead, ...prev]);
+    }
+
     setForm(EMPTY_FORM);
+    setEditingId(null);
     setShowModal(false);
   };
 
-  const updateStage = (id, stage) => {
-    setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, stage } : l)));
+  const updateStage = (id, nextStage) => {
+    setLeads((prev) =>
+      prev.map((l) => {
+        if (l.id !== id || l.stage === nextStage) return l;
+        const entry = makeHistoryEntry(
+          "Stage Changed",
+          operatorName,
+          `${l.stage} → ${nextStage}`,
+        );
+        return { ...l, stage: nextStage, history: [entry, ...(l.history || [])] };
+      }),
+    );
   };
 
   const toggleFollowUp = (id) => {
     setLeads((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, followUpDone: !l.followUpDone } : l)),
+      prev.map((l) => {
+        if (l.id !== id) return l;
+        const nextDone = !l.followUpDone;
+        const entry = makeHistoryEntry(
+          "Follow-up Updated",
+          operatorName,
+          nextDone ? "Marked follow-up as Done" : "Reopened follow-up",
+        );
+        return { ...l, followUpDone: nextDone, history: [entry, ...(l.history || [])] };
+      }),
     );
   };
 
@@ -202,29 +436,44 @@ export default function CrmModule() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-purple-200 bg-white p-4 shadow-xs">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-lg font-extrabold text-slate-900">Vilaano CRM Addon</h2>
+            <h2 className="text-lg font-extrabold text-slate-900">Vilaano CRM</h2>
             <span className="rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-[11px] font-bold text-purple-700">
-              Fashion & Jewellery
+              Customer Store & Lifetime History
             </span>
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
-            Manage retail & B2B leads, follow-ups, and Vilaano customer relationships.
+            Collect Name, Mobile, Email, GST, Address, Location, Image & Sample Request with lifetime audit logs.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-purple-700"
-        >
-          <UserPlus className="h-4 w-4" />
-          Add New Lead
-        </button>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5">
+            <UserCheck className="h-3.5 w-3.5 text-purple-600" />
+            <span className="text-[11px] font-semibold text-slate-500">Updated By:</span>
+            <input
+              type="text"
+              value={operatorName}
+              onChange={(e) => setOperatorName(e.target.value)}
+              placeholder="Your Name"
+              className="w-28 bg-transparent text-xs font-bold text-slate-900 outline-none"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-purple-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-purple-700"
+          >
+            <UserPlus className="h-4 w-4" />
+            Add Customer
+          </button>
+        </div>
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-          <div className="text-[11px] font-semibold text-slate-500">Total Leads</div>
+          <div className="text-[11px] font-semibold text-slate-500">Stored Customers</div>
           <div className="mt-1 flex items-center justify-between">
             <span className="text-xl font-extrabold text-slate-900">{stats.totalLeads}</span>
             <Users className="h-4 w-4 text-purple-600" />
@@ -249,6 +498,13 @@ export default function CrmModule() {
           </div>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-3.5">
+          <div className="text-[11px] font-semibold text-slate-500">Sample Requests</div>
+          <div className="mt-1 flex items-center justify-between">
+            <span className="text-xl font-extrabold text-purple-700">{stats.sampleRequests}</span>
+            <Package className="h-4 w-4 text-purple-600" />
+          </div>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-3.5">
           <div className="text-[11px] font-semibold text-slate-500">Pending Follow-ups</div>
           <div className="mt-1 flex items-center justify-between">
             <span className="text-xl font-extrabold text-amber-600">{stats.pendingFollowUps}</span>
@@ -259,9 +515,10 @@ export default function CrmModule() {
 
       {/* Sub-navigation + Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
-            { id: "pipeline", label: "Leads Pipeline" },
+            { id: "pipeline", label: "Customers & Pipeline" },
+            { id: "samples", label: "Sample Requests" },
             { id: "followups", label: "Follow-ups" },
             { id: "customers", label: "Won Customers" },
           ].map((tab) => (
@@ -287,8 +544,8 @@ export default function CrmModule() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search lead, city, category..."
-              className="h-8 rounded-lg border border-slate-200 pl-8 pr-3 text-xs outline-none focus:border-purple-500"
+              placeholder="Search name, GST, mobile, location..."
+              className="h-8 w-56 rounded-lg border border-slate-200 pl-8 pr-3 text-xs outline-none focus:border-purple-500"
             />
           </div>
           {crmTab === "pipeline" && (
@@ -311,89 +568,149 @@ export default function CrmModule() {
         </div>
       </div>
 
-      {/* Tab Content */}
-      {crmTab === "pipeline" && (
+      {/* Pipeline / Stored Customers */}
+      {(crmTab === "pipeline" || crmTab === "samples") && (
         <div className="grid gap-3 md:grid-cols-2">
-          {filteredLeads.map((lead) => (
-            <div
-              key={lead.id}
-              className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-purple-300"
-            >
-              <div className="space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-extrabold text-slate-900">{lead.name}</h3>
-                    <p className="text-xs font-medium text-slate-500">{lead.company}</p>
+          {(crmTab === "samples"
+            ? filteredLeads.filter((l) => l.sampleRequest)
+            : filteredLeads
+          ).map((lead) => {
+            const latestLog = lead.history?.[0];
+            return (
+              <div
+                key={lead.id}
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-purple-300"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-3">
+                      {lead.imageData ? (
+                        <img
+                          src={lead.imageData}
+                          alt={lead.name}
+                          className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-purple-100 text-sm font-extrabold text-purple-700">
+                          {lead.name.slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div>
+                        <h3 className="text-sm font-extrabold text-slate-900">{lead.name}</h3>
+                        <p className="text-xs font-medium text-slate-500">{lead.company}</p>
+                      </div>
+                    </div>
+
+                    <select
+                      value={lead.stage}
+                      onChange={(e) => updateStage(lead.id, e.target.value)}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold outline-none ${
+                        STAGE_STYLES[lead.stage] || STAGE_STYLES.New
+                      }`}
+                    >
+                      {STAGES.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  <select
-                    value={lead.stage}
-                    onChange={(e) => updateStage(lead.id, e.target.value)}
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold outline-none ${
-                      STAGE_STYLES[lead.stage] || STAGE_STYLES.New
-                    }`}
-                  >
-                    {STAGES.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
 
-                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-                  {lead.phone && (
-                    <span className="inline-flex items-center gap-1">
-                      <Phone className="h-3 w-3 text-purple-600" /> {lead.phone}
+                  {/* Contact, GST, Address & Location */}
+                  <div className="grid grid-cols-1 gap-1.5 text-xs text-slate-600 sm:grid-cols-2">
+                    {lead.phone && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Phone className="h-3.5 w-3.5 shrink-0 text-purple-600" /> {lead.phone}
+                      </span>
+                    )}
+                    {lead.email && (
+                      <span className="inline-flex items-center gap-1.5 truncate">
+                        <Mail className="h-3.5 w-3.5 shrink-0 text-purple-600" /> {lead.email}
+                      </span>
+                    )}
+                    {lead.gst && (
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+                        <FileBadge2 className="h-3.5 w-3.5 shrink-0 text-indigo-600" /> GST: {lead.gst}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-purple-600" /> {lead.location}
                     </span>
+                  </div>
+
+                  {lead.address && (
+                    <div className="flex items-start gap-1.5 text-xs text-slate-500">
+                      <Building2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <span>{lead.address}</span>
+                    </div>
                   )}
-                  {lead.email && (
-                    <span className="inline-flex items-center gap-1">
-                      <Mail className="h-3 w-3 text-purple-600" /> {lead.email}
+
+                  {lead.sampleRequest && (
+                    <div className="flex items-center gap-2 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-semibold text-purple-800">
+                      <Package className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        Sample Request: {lead.sampleDetails || "Requested"}
+                      </span>
+                    </div>
+                  )}
+
+                  {lead.notes && (
+                    <p className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">{lead.notes}</p>
+                  )}
+
+                  {latestLog && (
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                      <Clock className="h-3 w-3 shrink-0" />
+                      <span className="truncate">
+                        Last: <strong>{latestLog.updatedBy}</strong> • {latestLog.dateTime}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="font-extrabold text-purple-700">
+                      ₹{Number(lead.value || 0).toLocaleString("en-IN")}
                     </span>
-                  )}
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3 w-3 text-purple-600" /> {lead.city}
-                  </span>
-                </div>
-
-                {lead.notes && (
-                  <p className="rounded-lg bg-slate-50 p-2 text-xs text-slate-600">{lead.notes}</p>
-                )}
-              </div>
-
-              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-extrabold text-purple-700">
-                    ₹{Number(lead.value || 0).toLocaleString("en-IN")}
-                  </span>
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                    {lead.source}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {lead.followUpDate && (
-                    <span className="text-[11px] text-slate-500">Next: {lead.followUpDate}</span>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => deleteLead(lead.id)}
-                    title="Delete lead"
-                    className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+                      {lead.source}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setHistoryLeadId(lead.id)}
+                      title="Lifetime History"
+                      className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      <History className="h-3 w-3" /> History ({lead.history?.length || 0})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(lead)}
+                      title="Edit Customer"
+                      className="rounded p-1 text-slate-500 hover:bg-purple-50 hover:text-purple-700"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteLead(lead.id)}
+                      title="Delete customer"
+                      className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-          {filteredLeads.length === 0 && (
-            <div className="col-span-full rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-xs text-slate-500">
-              No leads match your current filter.
-            </div>
-          )}
+            );
+          })}
         </div>
       )}
 
+      {/* Follow-ups Tab */}
       {crmTab === "followups" && (
         <div className="space-y-2.5">
           {leads
@@ -424,7 +741,7 @@ export default function CrmModule() {
                       {lead.name} — {lead.company}
                     </div>
                     <div className="text-xs text-slate-500">
-                      {lead.category} • {lead.phone || "No phone"} • Follow-up:{" "}
+                      {lead.location} • {lead.phone || "No phone"} • Follow-up:{" "}
                       <span className="font-semibold text-purple-700">
                         {lead.followUpDate || "Not scheduled"}
                       </span>
@@ -443,15 +760,17 @@ export default function CrmModule() {
         </div>
       )}
 
+      {/* Won Customers Directory */}
       {crmTab === "customers" && (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
               <tr>
                 <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">City</th>
-                <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Source</th>
+                <th className="px-4 py-3">Mobile / Email</th>
+                <th className="px-4 py-3">GST</th>
+                <th className="px-4 py-3">Location</th>
+                <th className="px-4 py-3">Sample</th>
                 <th className="px-4 py-3 text-right">Order Value</th>
               </tr>
             </thead>
@@ -464,12 +783,22 @@ export default function CrmModule() {
                       <div className="font-bold text-slate-900">{cust.name}</div>
                       <div className="text-[11px] text-slate-500">{cust.company}</div>
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{cust.city}</td>
-                    <td className="px-4 py-3 text-slate-600">{cust.category}</td>
+                    <td className="px-4 py-3 text-slate-600">
+                      <div>{cust.phone}</div>
+                      <div className="text-[11px] text-slate-400">{cust.email}</div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-[11px] text-slate-700">
+                      {cust.gst || "—"}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">{cust.location}</td>
                     <td className="px-4 py-3">
-                      <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700">
-                        {cust.source}
-                      </span>
+                      {cust.sampleRequest ? (
+                        <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-semibold text-purple-700">
+                          Yes
+                        </span>
+                      ) : (
+                        "No"
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right font-extrabold text-emerald-700">
                       ₹{Number(cust.value || 0).toLocaleString("en-IN")}
@@ -481,62 +810,135 @@ export default function CrmModule() {
         </div>
       )}
 
-      {/* Add Lead Modal */}
+      {/* Add / Edit Customer Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4">
           <form
-            onSubmit={handleAddLead}
-            className="w-full max-w-md space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+            onSubmit={handleSaveCustomer}
+            className="my-8 w-full max-w-lg space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-base font-extrabold text-slate-900">New Vilaano CRM Lead</h3>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h3 className="text-base font-extrabold text-slate-900">
+                {editingId ? "Update Customer Details" : "Add New Customer"}
+              </h3>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="text-xs font-bold text-slate-400 hover:text-slate-700"
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
-                Close
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <input
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Contact Name *"
-                className="col-span-2 h-9 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-purple-500"
+                placeholder="Customer Name *"
+                className="h-9 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-purple-500"
               />
               <input
                 value={form.company}
                 onChange={(e) => setForm({ ...form, company: e.target.value })}
-                placeholder="Boutique / Company"
+                placeholder="Boutique / Company Name"
                 className="h-9 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-purple-500"
               />
               <input
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="Phone Number"
+                placeholder="Mobile Number"
                 className="h-9 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-purple-500"
               />
               <input
+                type="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="Email"
+                placeholder="Email Address"
                 className="h-9 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-purple-500"
               />
               <input
-                value={form.city}
-                onChange={(e) => setForm({ ...form, city: e.target.value })}
-                placeholder="City"
-                className="h-9 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-purple-500"
+                value={form.gst}
+                onChange={(e) => setForm({ ...form, gst: e.target.value.toUpperCase() })}
+                placeholder="GST Number (e.g. 27AABCM1234F1Z5)"
+                className="h-9 rounded-lg border border-slate-200 px-3 font-mono text-xs uppercase outline-none focus:border-purple-500"
               />
               <input
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-                placeholder="Category (e.g. Bridal Jewellery)"
+                value={form.location}
+                onChange={(e) => setForm({ ...form, location: e.target.value })}
+                placeholder="Location (City / Area)"
                 className="h-9 rounded-lg border border-slate-200 px-3 text-xs outline-none focus:border-purple-500"
               />
+              <textarea
+                rows={2}
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                placeholder="Full Address"
+                className="sm:col-span-2 rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-purple-500"
+              />
+
+              {/* Image Upload */}
+              <div className="sm:col-span-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700 hover:text-purple-700">
+                  <ImagePlus className="h-4 w-4 text-purple-600" />
+                  <span>{form.imageData ? "Change Customer / Shop Image" : "Upload Image"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                </label>
+                {form.imageData && (
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={form.imageData}
+                      alt="Preview"
+                      className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, imageData: "" })}
+                      className="text-[11px] font-bold text-rose-600 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Sample Request */}
+              <div className="sm:col-span-2 space-y-2 rounded-xl border border-purple-200 bg-purple-50/50 p-3">
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-purple-900">
+                  <input
+                    type="checkbox"
+                    checked={form.sampleRequest}
+                    onChange={(e) => setForm({ ...form, sampleRequest: e.target.checked })}
+                    className="h-4 w-4 rounded accent-purple-600"
+                  />
+                  <span>Sample Request Required</span>
+                </label>
+                {form.sampleRequest && (
+                  <input
+                    value={form.sampleDetails}
+                    onChange={(e) => setForm({ ...form, sampleDetails: e.target.value })}
+                    placeholder="Sample items / kit details..."
+                    className="h-8 w-full rounded-lg border border-purple-200 bg-white px-3 text-xs outline-none focus:border-purple-500"
+                  />
+                )}
+              </div>
+
+              <select
+                value={form.stage}
+                onChange={(e) => setForm({ ...form, stage: e.target.value })}
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none"
+              >
+                {STAGES.map((s) => (
+                  <option key={s} value={s}>
+                    Stage: {s}
+                  </option>
+                ))}
+              </select>
               <input
                 type="number"
                 value={form.value}
@@ -547,7 +949,7 @@ export default function CrmModule() {
               <select
                 value={form.source}
                 onChange={(e) => setForm({ ...form, source: e.target.value })}
-                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-purple-500"
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none"
               >
                 <option>Instagram</option>
                 <option>WhatsApp</option>
@@ -559,24 +961,80 @@ export default function CrmModule() {
                 type="date"
                 value={form.followUpDate}
                 onChange={(e) => setForm({ ...form, followUpDate: e.target.value })}
-                className="h-9 rounded-lg border border-slate-200 px-2.5 text-xs outline-none focus:border-purple-500"
+                className="h-9 rounded-lg border border-slate-200 px-2.5 text-xs outline-none"
               />
               <textarea
                 rows={2}
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 placeholder="Notes / requirement..."
-                className="col-span-2 rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-purple-500"
+                className="sm:col-span-2 rounded-lg border border-slate-200 p-2.5 text-xs outline-none focus:border-purple-500"
               />
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+              <span>
+                Logging history as: <strong>{operatorName || "Deepak Jangid"}</strong>
+              </span>
+              <span>Auto Date & Time</span>
             </div>
 
             <button
               type="submit"
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-purple-600 py-2 text-xs font-bold text-white hover:bg-purple-700"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-purple-600 py-2.5 text-xs font-bold text-white hover:bg-purple-700"
             >
-              <Plus className="h-4 w-4" /> Save Lead to Vilaano CRM
+              <Plus className="h-4 w-4" />
+              {editingId ? "Update Customer & Log History" : "Save Customer to Vilaano CRM"}
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Lifetime History Modal */}
+      {activeHistoryLead && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900">
+                  Lifetime History — {activeHistoryLead.name}
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {activeHistoryLead.company} • {activeHistoryLead.history?.length || 0} log entries
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryLeadId(null)}
+                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="max-h-80 space-y-2.5 overflow-y-auto pr-1">
+              {(activeHistoryLead.history || []).map((log) => (
+                <div
+                  key={log.id}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold text-indigo-700">{log.action}</span>
+                    <span className="text-[10px] font-semibold text-slate-500">
+                      {log.dateTime}
+                    </span>
+                  </div>
+                  {log.details && <p className="text-slate-700">{log.details}</p>}
+                  <div className="text-[11px] font-semibold text-purple-700">
+                    Updated by: {log.updatedBy}
+                  </div>
+                </div>
+              ))}
+              {(!activeHistoryLead.history || activeHistoryLead.history.length === 0) && (
+                <p className="py-6 text-center text-xs text-slate-400">No history recorded yet.</p>
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>
