@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { COMPANIES, COMPANY_SOLID, WORKSPACES } from "@/components/erp/companyTheme";
 
 const HIDDEN_SIDEBAR_IDS = ["Purchase", "Production", "Quality", "JobWork"];
@@ -7,6 +7,8 @@ const HIDDEN_SIDEBAR_IDS = ["Purchase", "Production", "Quality", "JobWork"];
 export default function Sidebar({
   activeRoute,
   onNavigate,
+  collapsed = false,
+  onToggleCollapse,
   mobileOpen = false,
   onCloseMobile,
 }) {
@@ -28,34 +30,59 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 shrink-0 flex-col border-r border-slate-200 bg-white text-slate-800 transition-transform duration-200 ease-in-out lg:static lg:translate-x-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-slate-200 bg-white text-slate-800 transition-all duration-200 ease-in-out lg:static lg:translate-x-0 ${
+          collapsed ? "w-20" : "w-72"
+        } ${mobileOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
-        {/* Top Brand Header (Matching Uploaded Image) */}
+        {/* Top Brand Header */}
         <div className="flex items-center justify-between px-4 pt-4 pb-3">
-          <div className="flex items-center gap-3">
+          <div className={`flex items-center gap-3 ${collapsed ? "mx-auto" : ""}`}>
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white shadow-xs ${COMPANY_SOLID.Vilaano}`}
             >
               {company.short}
             </div>
-            <div>
-              <div className="text-sm font-extrabold text-slate-900">{company.name}</div>
-              <div className="text-[11px] font-medium text-slate-500">
-                {company.location} • {company.fy}
+            {!collapsed && (
+              <div>
+                <div className="text-sm font-extrabold text-slate-900">{company.name}</div>
+                <div className="text-[11px] font-medium text-slate-500">
+                  {company.location} • {company.fy}
+                </div>
               </div>
-            </div>
+            )}
           </div>
+
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => onToggleCollapse?.()}
+              title="Collapse sidebar"
+              className="hidden rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:block"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+          )}
           <button
             type="button"
             onClick={onCloseMobile}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 lg:hidden"
           >
-            <ChevronLeft className="hidden h-4 w-4 lg:block" />
-            <X className="h-4 w-4 lg:hidden" />
+            <X className="h-4 w-4" />
           </button>
         </div>
+
+        {collapsed && (
+          <div className="hidden justify-center pb-2 lg:flex">
+            <button
+              type="button"
+              onClick={() => onToggleCollapse?.()}
+              title="Expand sidebar"
+              className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
         {/* Navigation Items */}
         <div className="flex-1 overflow-y-auto px-3 pb-4">
@@ -67,38 +94,43 @@ export default function Sidebar({
                 <button
                   key={ws.id}
                   type="button"
+                  title={collapsed ? ws.title : undefined}
                   onClick={() => handleNav(ws.id)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition ${
+                  className={`flex w-full items-center ${
+                    collapsed ? "justify-center px-2 py-2.5" : "justify-between gap-2 px-3 py-2.5"
+                  } rounded-xl text-left transition ${
                     isActive
                       ? "bg-indigo-600 text-white shadow-sm"
                       : "text-slate-700 hover:bg-slate-100"
                   }`}
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className={`flex min-w-0 items-center ${collapsed ? "" : "gap-3"}`}>
                     <Icon
                       className={`h-4 w-4 shrink-0 ${
                         isActive ? "text-white" : "text-slate-500"
                       }`}
                     />
-                    <div className="min-w-0">
-                      <div
-                        className={`truncate text-xs font-bold ${
-                          isActive ? "text-white" : "text-slate-900"
-                        }`}
-                      >
-                        {ws.title}
+                    {!collapsed && (
+                      <div className="min-w-0">
+                        <div
+                          className={`truncate text-xs font-bold ${
+                            isActive ? "text-white" : "text-slate-900"
+                          }`}
+                        >
+                          {ws.title}
+                        </div>
+                        <div
+                          className={`truncate text-[11px] ${
+                            isActive ? "text-indigo-100" : "text-slate-500"
+                          }`}
+                        >
+                          {ws.subtitle}
+                        </div>
                       </div>
-                      <div
-                        className={`truncate text-[11px] ${
-                          isActive ? "text-indigo-100" : "text-slate-500"
-                        }`}
-                      >
-                        {ws.subtitle}
-                      </div>
-                    </div>
+                    )}
                   </div>
 
-                  {ws.badge && (
+                  {!collapsed && ws.badge && (
                     <span
                       className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         isActive ? "bg-white/20 text-white" : ws.badgeTone
