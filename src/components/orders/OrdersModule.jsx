@@ -102,11 +102,16 @@ export default function OrdersModule() {
     }
   });
 
-  const [brand, setBrand] = useState("Vilaano (Hair Clips)");
   const [customerName, setCustomerName] = useState("");
   const [priority, setPriority] = useState("Normal");
   const [targetDate, setTargetDate] = useState("2026-12-10");
-  const [placedBy, setPlacedBy] = useState("");
+  const [placedBy, setPlacedBy] = useState(() => {
+    try {
+      return localStorage.getItem("vilaano_crm_operator_v1") || "Deepak Jangid";
+    } catch {
+      return "Deepak Jangid";
+    }
+  });
   const [orderNotes, setOrderNotes] = useState("");
 
   const [rows, setRows] = useState([
@@ -170,11 +175,11 @@ export default function OrdersModule() {
 
     const nowStr = formatNow();
     const orderId = `ORD-${1004 + orders.length}`;
-    const actor = placedBy.trim() || "Vilaano Brand";
+    const actor = placedBy.trim() || "Deepak Jangid";
 
     const newOrder = {
       id: orderId,
-      brand: brand.startsWith("Vilaano") ? "Vilaano" : brand,
+      brand: "Vilaano",
       customerName: customerName.trim() || "Vilaano E-Com & Retail",
       priority,
       targetDate,
@@ -259,22 +264,7 @@ export default function OrdersModule() {
         </div>
 
         {/* Top Order Metadata */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
-          <div>
-            <label className="mb-1 block text-[11px] font-bold text-slate-600">
-              Ordering Brand / Company
-            </label>
-            <select
-              value={brand}
-              onChange={(e) => setBrand(e.target.value)}
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold outline-none"
-            >
-              <option>Vilaano (Hair Clips)</option>
-              <option>Vilaano (Jewellery)</option>
-              <option>Vilaano (Packaging)</option>
-            </select>
-          </div>
-
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           <div>
             <label className="mb-1 block text-[11px] font-bold text-slate-600">
               Customer Name (Optional)
