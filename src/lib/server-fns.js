@@ -1,6 +1,6 @@
 /**
  * Vilaano Server-Side Dispatch, Billing & Return Logic
- * Extracted from erp-siona (src/lib/server-fns.js)
+ * Mirrors src/lib/server-fns.js structure from erp-siona
  */
 
 export function getEffectiveDispatchBrand(dispatchType, billingBrand, originCompany) {
@@ -39,7 +39,6 @@ export async function executeVilaanoSale({
   const stockOwnerCompany = "Siona Plasto";
   const companyCatalog = await service.entities.StockItem.filter({ company: stockOwnerCompany });
 
-  // 1. Validate & deduct directly from Siona Plasto StockItem
   for (const line of data.items) {
     const cleanSku = String(line.sku || "").trim().toUpperCase();
     const stockRow =
@@ -73,7 +72,6 @@ export async function executeVilaanoSale({
     });
   }
 
-  // 2. Sync active Siona Plasto "Packed / Ready" bags FIFO
   const allPacks = await service.entities.PackUnit.list("-created_date", 500);
   const eligibleBags = filterEligibleBagsForVilaano(allPacks, "Vilaano");
 
@@ -108,7 +106,6 @@ export async function executeVilaanoSale({
     }
   }
 
-  // 3. Totals, GST & Payment
   const computedItems = data.items.map((it) => ({
     ...it,
     lineTotal: Number((Number(it.qty) * Number(it.unitPrice)).toFixed(2)),

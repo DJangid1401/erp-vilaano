@@ -1,28 +1,35 @@
 # Vilaano Brand Hub & CRM (`vilaano.vercel.app`)
 
-Standalone **Vilaano** module extracted from `erp-siona`, enhanced with a dedicated **CRM Addon** for **Vilaano (Fashion & Jewellery, Mumbai)**.
+Standalone **Vilaano** project following the exact `erp-siona` code structure, enhanced with a **CRM Addon**.
 
-## Included Modules
-- **Vilaano Core (`src/vilaano/vilaanoConfig.js`, `src/vilaano/vilaanoServerLogic.js`)**:
-  - Company & purple brand theme configuration (`VL`, Mumbai / Goregaon)
-  - `Siona (as Vilaano) → Client` direct customer dispatch logic
-  - `executeVilaanoSale` & `returnVilaanoSale` (Siona Plasto shared stock & `Packed / Ready` bag FIFO deduction)
-- **Vilaano Dashboard & Dispatch Hub (`src/App.jsx`)**:
-  - Overview KPIs, branch/dispatch rules, and Vilaano server logic summary
-- **Vilaano CRM Addon (`src/components/CrmModule.jsx`)**:
-  - Leads & Inquiries Pipeline (`New`, `Contacted`, `Qualified`, `Proposal Sent`, `Won`, `Lost`)
-  - Add / Edit Lead modal with Source, Category, Estimated Value (₹), and Follow-up Date
-  - Follow-ups & Reminders tracker
-  - Customer Directory with VIP / Repeat tags & `localStorage` persistence
+## Project Structure (matching `erp-siona`)
+```text
+src/
+├── components/
+│   ├── crm/
+│   │   └── CrmModule.jsx              # Vilaano CRM Addon (Leads, Follow-ups, Customers)
+│   ├── erp/
+│   │   ├── companyTheme.js            # Vilaano company, workspace & purple theme
+│   │   └── Sidebar.jsx                # Sidebar navigation (hides Sales for Vilaano)
+│   └── inventory/
+│       ├── HardwareSettingsModal.jsx  # Goregaon (Sudhi Impex & Vilaano) branch
+│       └── InTransitTab.jsx           # Siona (as Vilaano) -> Client dispatch UI
+├── lib/
+│   └── server-fns.js                  # Vilaano dispatch, FIFO bag sale & return logic
+├── pages/
+│   ├── CrmPage.jsx                    # CRM page wrapper
+│   └── MeetingsPage.jsx               # Vilaano meeting departments
+└── routes/
+    └── _authed/
+        ├── crm.jsx                    # CRM route
+        ├── index.jsx                  # Vilaano Dashboard (138 Retail Orders)
+        ├── inventory.jsx              # Vilaano Inventory & Dispatch route
+        └── sales.jsx                  # Sales disabled notice for Vilaano
+```
 
-## Local Development
+## Local Development & Build
 ```bash
 npm install
 npm run dev
-```
-
-## Production Build & Vercel Deployment
-```bash
 npm run build
 ```
-Push this repository to GitHub as `vilaano.vercel.app` and import it into Vercel (SPA routing is preconfigured in `vercel.json`).
