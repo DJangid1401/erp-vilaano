@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronLeft, ChevronsUpDown, X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { COMPANIES, COMPANY_SOLID, WORKSPACES } from "@/components/erp/companyTheme";
 
 export default function Sidebar({
@@ -52,17 +52,6 @@ export default function Sidebar({
             <ChevronLeft className="hidden h-4 w-4 lg:block" />
             <X className="h-4 w-4 lg:hidden" />
           </button>
-        </div>
-
-        {/* Company Switcher Pill */}
-        <div className="px-4 pb-3">
-          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-bold text-slate-800">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              <span>{company.name}</span>
-            </div>
-            <ChevronsUpDown className="h-3.5 w-3.5 text-slate-400" />
-          </div>
         </div>
 
         {/* Navigation Items */}
