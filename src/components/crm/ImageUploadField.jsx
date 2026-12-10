@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Camera, ImagePlus, X } from "lucide-react";
+import { Camera, FolderOpen, ImagePlus, X } from "lucide-react";
 
 export default function ImageUploadField({ value, onChange, label = "Upload Image" }) {
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
 
   const stopCamera = () => {
@@ -37,7 +38,13 @@ export default function ImageUploadField({ value, onChange, label = "Upload Imag
     e.target.value = "";
   };
 
+  const openFileExplorer = () => {
+    setMenuOpen(false);
+    fileInputRef.current?.click();
+  };
+
   const openCamera = async () => {
+    setMenuOpen(false);
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       cameraInputRef.current?.click();
       return;
@@ -54,7 +61,6 @@ export default function ImageUploadField({ value, onChange, label = "Upload Imag
         }
       }, 50);
     } catch {
-      // Fallback to native file input with capture="environment"
       cameraInputRef.current?.click();
     }
   };
@@ -73,36 +79,42 @@ export default function ImageUploadField({ value, onChange, label = "Upload Imag
   };
 
   return (
-    <div className="sm:col-span-2 space-y-2">
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => fileInputRef.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            fileInputRef.current?.click();
-          }
-        }}
-        className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-3.5 py-2.5 transition hover:border-purple-400 hover:bg-purple-50/30"
-      >
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-700">
-          <ImagePlus className="h-4 w-4 text-purple-600" />
-          <span>File Upload ({label})</span>
-        </div>
+    <div className="sm:col-span-2 relative space-y-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-bold text-slate-700">{label}</span>
 
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            openCamera();
-          }}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1.5 text-xs font-bold text-purple-700 hover:bg-purple-100"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-purple-200 bg-white px-3 py-1.5 text-xs font-bold text-purple-700 shadow-2xs hover:bg-purple-50"
         >
-          <Camera className="h-3.5 w-3.5" />
-          Camera
+          <ImagePlus className="h-3.5 w-3.5" />
+          {value ? "Change Image" : "Upload File"}
         </button>
       </div>
+
+      {/* Options shown when Upload File is clicked */}
+      {menuOpen && (
+        <div className="grid grid-cols-2 gap-2 rounded-xl border border-purple-200 bg-white p-2 shadow-sm">
+          <button
+            type="button"
+            onClick={openFileExplorer}
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 hover:border-purple-400 hover:bg-purple-50 hover:text-purple-700"
+          >
+            <FolderOpen className="h-4 w-4 text-purple-600" />
+            File Explorer
+          </button>
+
+          <button
+            type="button"
+            onClick={openCamera}
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-purple-200 bg-purple-50 px-3 py-2 text-xs font-bold text-purple-700 hover:bg-purple-100"
+          >
+            <Camera className="h-4 w-4" />
+            Camera
+          </button>
+        </div>
+      )}
 
       <input
         ref={fileInputRef}
