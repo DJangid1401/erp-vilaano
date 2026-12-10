@@ -9,7 +9,6 @@ import {
   FileBadge2,
   Filter,
   History,
-  ImagePlus,
   IndianRupee,
   Mail,
   MapPin,
@@ -24,6 +23,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import ImageUploadField from "@/components/crm/ImageUploadField";
 
 const STORAGE_KEY = "vilaano_crm_leads_v1";
 const OPERATOR_KEY = "vilaano_crm_operator_v1";
@@ -1187,34 +1187,11 @@ export default function CrmModule() {
               />
 
               {/* Image Upload */}
-              <div className="sm:col-span-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700 hover:text-purple-700">
-                  <ImagePlus className="h-4 w-4 text-purple-600" />
-                  <span>{form.imageData ? "Change Customer / Shop Image" : "Upload Image"}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageUpload}
-                    className="hidden"
-                  />
-                </label>
-                {form.imageData && (
-                  <div className="flex items-center gap-2">
-                    <img
-                      src={form.imageData}
-                      alt="Preview"
-                      className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setForm({ ...form, imageData: "" })}
-                      className="text-[11px] font-bold text-rose-600 hover:underline"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                )}
-              </div>
+              <ImageUploadField
+                label="Customer / Shop Image"
+                value={form.imageData}
+                onChange={(img) => setForm({ ...form, imageData: img })}
+              />
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
@@ -1399,36 +1376,11 @@ export default function CrmModule() {
               })()}
 
               {/* Follow-up Image Upload */}
-              <div className="sm:col-span-2 flex items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3">
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700 hover:text-purple-700">
-                  <ImagePlus className="h-4 w-4 text-purple-600" />
-                  <span>
-                    {followUpForm.followUpImageData ? "Change Follow-up Image" : "Upload Follow-up Image"}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleFollowUpImageUpload}
-                    className="hidden"
-                  />
-                </label>
-                {followUpForm.followUpImageData && (
-                  <div className="flex items-center gap-2">
-                    <img
-                      src={followUpForm.followUpImageData}
-                      alt="Follow-up Preview"
-                      className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setFollowUpForm({ ...followUpForm, followUpImageData: "" })}
-                      className="text-[11px] font-bold text-rose-600 hover:underline"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                )}
-              </div>
+              <ImageUploadField
+                label="Follow-up Image"
+                value={followUpForm.followUpImageData}
+                onChange={(img) => setFollowUpForm({ ...followUpForm, followUpImageData: img })}
+              />
 
               <textarea
                 rows={2}
